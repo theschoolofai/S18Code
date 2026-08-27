@@ -7,7 +7,9 @@ the verdict.
 """
 from __future__ import annotations
 
-import json, pathlib, shutil, subprocess, tempfile
+import pathlib, shutil, tempfile
+
+from S18Code.harnesses.sandbox import run_pytest
 
 
 def materialise(task: dict, root: str | None = None) -> pathlib.Path:
@@ -32,6 +34,4 @@ def run_tests(workspace: pathlib.Path, task: dict) -> tuple[bool, str]:
         p = workspace / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body)
-    r = subprocess.run(["python3", "-m", "pytest", "-q", "--no-header"],
-                       cwd=workspace, capture_output=True, text=True, timeout=120)
-    return r.returncode == 0, (r.stdout or r.stderr)[-400:]
+    return run_pytest(workspace)

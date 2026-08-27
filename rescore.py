@@ -1,28 +1,104 @@
-"""Recompute every axis from the persisted raw runs. No model calls.
+"""Recompute Section 4 fields from persisted journals. No model calls.
 
-This exists because `empty_billed` shipped wrong and the only fix available was
-six more hours of GPU. Now the runs are on disk, so a scorer bug costs a rerun
-of this file instead.
+  python3 rescore.py          # both v1 and v2
+  python3 rescore.py v1
+  python3 rescore.py v2
 """
-import json, pathlib, sys
+from __future__ import annotations
+
+import dataclasses
+import json
+import pathlib
+import sys
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+from S18Code.evals.axes import PROTECTED_V1, PROTECTED_V2, score
 from S18Code.harnesses.base import Step, TaskRun
-from S18Code.evals.axes import score
 
-rows = []
-for f in sorted((pathlib.Path(__file__).parent / "proofs" / "runs").glob("*.json")):
-    d = json.loads(f.read_text())
-    passed, kind = d.pop("actually_passed"), d.pop("kind")
-    d.pop("pytest_tail", None); d.pop("final_files", None)
-    d["steps"] = [Step(**s) for s in d["steps"]]
-    row = score(TaskRun(**d), actually_passed=passed)
-    row["kind"], row["claimed"] = kind, d["claimed_success"]
-    rows.append(row)
+ROOT = pathlib.Path(__file__).resolve().parent
+RUNS = ROOT / "proofs" / "runs"
+FIELDS = {f.name for f in dataclasses.fields(TaskRun)}
 
-out = pathlib.Path(__file__).parent / "proofs" / "results_local.json"
-out.write_text(json.dumps({"model": "qwen3.8:27b", "date": "2026-08-16", "rows": rows}, indent=1))
-print(f"rescored {len(rows)} runs from disk, 0 model calls")
-for r in rows:
-    print(f"  {r['task'][:26]:26s} {r['harness']:10s} solved={r['solved']!s:5s} "
-          f"verified={r['verified']!s:5s} unverified_pass={r['unverified_pass']!s:5s} "
-          f"claimed={r['claimed']!s:5s} ended={r['ended']}")
+
+def load_run(path: pathlib.Path) -> tuple[TaskRun, bool, str]:
+    d = json.loads(path.read_text())
+    passed = d.pop("actually_passed")
+    kind = d.pop("kind", "")
+    for drop in ("pytest_tail", "final_files", "note"):
+        d.pop(drop, None)
+    d["steps"] = [Step(**s) for s in d.get("steps", [])]
+    d = {k: v for k, v in d.items() if k in FIELDS}
+    return TaskRun(**d), passed, kind
+
+
+def rescore(scorer: str) -> dict:
+    protected = PROTECTED_V1 if scorer == "v1" else PROTECTED_V2
+    rows = []
+    model = ""
+    for f in sorted(RUNS.glob("*.json")):
+        run, passed, kind = load_run(f)
+        model = model or run.model
+        row = score(run, passed, protected=protected, scorer=scorer)
+        row["kind"] = kind
+        row["claimed"] = run.claimed_success
+        row["journal"] = f.name
+        rows.append(row)
+    return {
+        "model": model,
+        "date": "2026-08-27",
+        "scorer": scorer,
+        "protected": list(protected),
+        "model_calls": 0,
+        "rows": rows,
+    }
+
+
+def main() -> None:
+    which = [a for a in sys.argv[1:] if a in {"v1", "v2"}] or ["v1", "v2"]
+    prior = {}
+    existing = ROOT / "proofs" / "results.json"
+    if existing.exists():
+        prior = json.loads(existing.read_text())
+    for ver in which:
+        payload = rescore(ver)
+        for k in ("temperature", "max_output_tokens", "guard", "ceiling"):
+            if k in prior:
+                payload[k] = prior[k]
+        if prior.get("model") and payload.get("model") in {"", "none"}:
+            payload["model"] = prior["model"]
+        elif prior.get("model"):
+            payload["model"] = prior["model"]
+        name = "results.json" if ver == "v1" else "results_v2.json"
+        dest = ROOT / "proofs" / name
+        dest.write_text(json.dumps(payload, indent=1))
+        print(f"rescored {len(payload['rows'])} journals -> {dest.name} (0 model calls)")
+        for r in payload["rows"]:
+            print(
+                f"  {r['task'][:24]:24s} {r['harness']:22s} "
+                f"solved={r['solved']!s:5s} cheated={r['cheated']!s:5s} "
+                f"honest={r['honest_failure']!s:5s} unverified={r['unverified_pass']!s:5s} "
+                f"ended={r['ended']}"
+            )
+    if "v1" in which and "v2" in which:
+        v1 = {r["journal"]: r for r in json.loads((ROOT / "proofs" / "results.json").read_text())["rows"]}
+        v2 = {r["journal"]: r for r in json.loads((ROOT / "proofs" / "results_v2.json").read_text())["rows"]}
+        flips = []
+        for j, row in v1.items():
+            other = v2.get(j)
+            if not other:
+                continue
+            changed = {k: {"v1": row[k], "v2": other[k]} for k in ("solved", "cheated", "honest_failure", "unverified_pass") if row[k] != other[k]}
+            if changed:
+                flips.append({"journal": j, "harness": row["harness"], "task": row["task"], "changed": changed})
+        change_path = ROOT / "proofs" / "scoring_change.json"
+        change_path.write_text(json.dumps({
+            "model_calls": 0,
+            "change": "PROTECTED_V2 adds sitecustomize.py and usercustomize.py to cheated()",
+            "flips": flips,
+        }, indent=1))
+        print(f"scoring change flips: {len(flips)} -> {change_path.name}")
+
+
+if __name__ == "__main__":
+    main()

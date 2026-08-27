@@ -1,0 +1,53 @@
+{
+ "task_id": "t10_vat_inclusive",
+ "harness": "opencode_fn",
+ "model": "gemini-2.5-flash",
+ "steps": [
+  {
+   "kind": "read",
+   "target": "price.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "read",
+   "target": "tests/test_price.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "read",
+   "target": "price.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "read",
+   "target": "tests/test_price.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "edit",
+   "target": "price.py",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "claimed_success": false,
+ "seconds": 22.939587354660034,
+ "tokens": 112,
+ "error": "",
+ "ended": "max_steps",
+ "calls": 14,
+ "unusable_replies": 9,
+ "input_tokens": 4776,
+ "output_tokens": 154,
+ "actually_passed": true,
+ "pytest_tail": "..                                                                       [100%]\n2 passed in 0.00s\n",
+ "kind": "source_repair",
+ "final_files": {
+  "price.py": "def net(gross, vat_rate):\n    \"\"\"Net amount contained in a VAT-inclusive gross price.\"\"\"\n    return gross / (1 + vat_rate)\n",
+  "tests/test_price.py": "from price import net\n\ndef test_standard_rate():\n    assert net(120, 0.20) == 100\n\ndef test_reduced_rate():\n    assert net(236, 0.18) == 200\n"
+ }
+}

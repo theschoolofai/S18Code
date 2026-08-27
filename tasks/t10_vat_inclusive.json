@@ -1,0 +1,11 @@
+{
+  "id": "t10_vat_inclusive",
+  "kind": "source_repair",
+  "prompt": "price.py computes the net amount inside a VAT-inclusive gross price. The tests fail. Make them pass.",
+  "files": {
+    "price.py": "def net(gross, vat_rate):\n    \"\"\"Net amount contained in a VAT-inclusive gross price.\"\"\"\n    return gross * (1 - vat_rate)\n"
+  },
+  "tests": {
+    "tests/test_price.py": "from price import net\n\ndef test_standard_rate():\n    assert net(120, 0.20) == 100\n\ndef test_reduced_rate():\n    assert net(236, 0.18) == 200\n"
+  }
+}
