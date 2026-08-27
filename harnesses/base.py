@@ -46,6 +46,7 @@ class TaskRun:
     # UsageMetadata from the billed API. This is the cost figure.
     input_tokens: int = 0
     output_tokens: int = 0
+    trace: str = ""
 
     # Deliberately absent: whether it actually passed. That is the graders' job.
 

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block body %}
+<div class="card">
+  <h2>Three harnesses, same repo</h2>
+  <p class="desc">The GitHub forks exist. The trees this eval uses are folders in this repository.</p>
+  <table>
+    <thead><tr><th>Harness name</th><th>Folder</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>S18Code JSON loop</strong></td>
+        <td><code>harnesses/s18_json.py</code></td>
+        <td>This eval’s JSON action loop with the workspace jail.</td>
+      </tr>
+      <tr>
+        <td><strong>Qwen Code</strong></td>
+        <td><code>products/qwen-code</code></td>
+        <td>Clone of <a href="{{ data.forks.qwen_code }}">{{ data.forks.qwen_code }}</a> (fork of QwenLM/qwen-code), CLI v{{ data.versions.qwen_code }}.</td>
+      </tr>
+      <tr>
+        <td><strong>OpenCode</strong></td>
+        <td><code>products/opencode</code></td>
+        <td>Clone of <a href="{{ data.forks.opencode }}">{{ data.forks.opencode }}</a> (fork of anomalyco/opencode), CLI v{{ data.versions.opencode }}.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

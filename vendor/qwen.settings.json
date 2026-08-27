@@ -1,0 +1,28 @@
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini"
+    }
+  },
+  "modelProviders": {
+    "gemini": [
+      {
+        "id": "gemini-2.5-flash",
+        "name": "Gemini 2.5 Flash",
+        "envKey": "GEMINI_API_KEY",
+        "generationConfig": {
+          "reasoning": false
+        }
+      }
+    ]
+  },
+  "model": {
+    "name": "gemini-2.5-flash",
+    "generationConfig": {
+      "reasoning": false
+    }
+  },
+  "tools": {
+    "approvalMode": "yolo"
+  }
+}

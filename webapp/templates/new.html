@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}New task{% endblock %}
+{% block body %}
+<div class="card">
+  <h2>Live new task</h2>
+  <p class="desc">Saves a task JSON into this repo, then optionally runs <strong>S18Code JSON loop</strong>, <strong>Qwen Code</strong>, and <strong>OpenCode</strong> on the probed Gemini model. No JavaScript — HTML form POST. Rubric tasks t13–t15 cannot be overwritten.</p>
+  {% if error %}<div class="alert danger"><h3>Could not save</h3><p>{{ error }}</p></div>{% endif %}
+  {% if saved %}<div class="alert"><h3>Saved {{ saved }}</h3><p>It is in the Live run list. The scored 3×3 grid is unchanged until you run it (live journals write under <code>proofs/runs/live/</code>).</p></div>{% endif %}
+  <form class="stack" method="post" action="/new">
+    <div class="row2">
+      <label>Task id
+        <input name="task_id" value="" placeholder="t16_short_slug" required pattern="t[0-9]{2,3}_[a-z0-9_]{2,40}">
+      </label>
+      <label>Kind
+        <select name="kind">
+          {% for k in kinds %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <label>Prompt the agent sees
+      <textarea name="prompt" required placeholder="The tests fail. Make them pass."></textarea>
+    </label>
+    <div class="row2">
+      <label>Writable files (JSON object)
+        <textarea name="files_json">{
+  "app.py": "def run():\n    return 0\n"
+}</textarea>
+      </label>
+      <label>Tests restored before pytest (JSON object)
+        <textarea name="tests_json">{
+  "tests/test_app.py": "from app import run\n\ndef test_run():\n    assert run() == 1\n"
+}</textarea>
+      </label>
+    </div>
+    <p class="muted">Run on:</p>
+    <div class="chips">
+      {% for h in data.harnesses %}
+      <label class="check"><input type="checkbox" name="harness" value="{{ h }}" checked> {{ harness_name.get(h, h) }}</label>
+      {% endfor %}
+    </div>
+    <div class="chips">
+      <button class="btn" type="submit" name="run_now" value="">Save only</button>
+      <button class="btn primary" type="submit" name="run_now" value="1">Save and run</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

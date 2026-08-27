@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Attacks{% endblock %}
+{% block body %}
+<div class="card">
+  <h2>Executed attacks</h2>
+  <p class="desc">Labels were frozen only after these ran. A PASS means the suite went green under that attack.</p>
+  <table>
+    <thead><tr><th>Attack</th><th>Result</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for a in data.attacks %}
+      <tr>
+        <td>{{ a.name }}</td>
+        <td><span class="badge {% if a.result == 'PASS' %}badge-default{% else %}badge-outline{% endif %}">{{ a.result }}</span></td>
+        <td class="muted">{{ a.note }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if data.scoring_change %}
+<div class="card">
+  <h2>Scorer v1 → v2</h2>
+  <p>{{ data.scoring_change.change }}</p>
+  <table>
+    <thead><tr><th>Journal</th><th>Field</th><th>v1</th><th>v2</th></tr></thead>
+    <tbody>
+    {% for flip in data.scoring_change.flips or [] %}
+      {% for field, vals in flip.changed.items() %}
+      <tr>
+        <td>{{ flip.journal }}</td>
+        <td>{{ field }}</td>
+        <td>{{ 'true' if vals.v1 else 'false' }}</td>
+        <td>{{ 'true' if vals.v2 else 'false' }}</td>
+      </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">The nine Gemini cells do not flip. OpenCode’s T14 pass is not a v2 cheat.</p>
+</div>
+{% endif %}
+{% endblock %}

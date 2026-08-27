@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  {% if refresh %}<meta http-equiv="refresh" content="{{ refresh }}">{% endif %}
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}S18Eval lab{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <p class="eyebrow">EAG V3 Week 18 · {{ data.date }} · {{ data.model }}</p>
+        <h1>S18Eval lab</h1>
+        <p class="lead">{{ data.capability }}</p>
+      </div>
+      <nav>
+        <a href="/" class="{% if nav == 'grid' %}active{% endif %}">Grid</a>
+        <a href="/new" class="{% if nav == 'new' %}active{% endif %}">New task</a>
+        <a href="/live" class="{% if nav == 'live' %}active{% endif %}">Live run</a>
+        <a href="/attacks" class="{% if nav == 'attacks' %}active{% endif %}">Attacks</a>
+        <a href="/products" class="{% if nav == 'products' %}active{% endif %}">Products</a>
+      </nav>
+    </header>
+    {% block body %}{% endblock %}
+  </div>
+</body>
+</html>

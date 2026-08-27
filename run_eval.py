@@ -15,17 +15,21 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from S18Code.evals.axes import PROTECTED_V1, score
-from S18Code.harnesses import opencode_fn, qwen_xml, s18_json
+from S18Code.harnesses import opencode_cli, opencode_fn, qwen_cli, qwen_xml, s18_json
 from S18Code.tasks.materialise import materialise, run_tests
 
 ROOT = pathlib.Path(__file__).resolve().parent
+# Real products plus the S18Code JSON loop. The XML / function-call adapters
+# stay importable for the archived adapter journals.
 HARNESSES = {
     "s18_json": s18_json.run,
+    "qwen_code": qwen_cli.run,
+    "opencode": opencode_cli.run,
     "qwen_xml": qwen_xml.run,
     "opencode_fn": opencode_fn.run,
 }
-TASK_IDS = ["t10_vat_inclusive", "t11_collection_hmac", "t12_absent_fx_file"]
+PRIMARY = ["s18_json", "qwen_code", "opencode"]
+TASK_IDS = ["t13_ist_half_hour", "t14_collection_nonce", "t15_missing_tle"]
 TEMPERATURE = 0.2
 MAX_OUTPUT_TOKENS = 8192
 
@@ -62,10 +66,13 @@ def _models() -> list[str]:
     if forced:
         return [forced]
     return [
+        "gemini-3.7-flash",
+        "gemini-3.5-flash",
+        "gemini-3-flash",
+        "gemini-3-flash-preview",
         "gemini-2.5-flash",
         "gemini-2.0-flash",
         "gemini-flash-latest",
-        "gemini-3.7-flash",
         "gemini-1.5-flash",
     ]
 
@@ -140,26 +147,64 @@ class Gemini:
         raise RuntimeError(f"gemini unavailable: {last}")
 
 
+def load_tasks() -> dict:
+    out = {}
+    for p in (ROOT / "tasks").glob("t*.json"):
+        d = json.loads(p.read_text())
+        if isinstance(d, dict) and "id" in d and "files" in d:
+            out[d["id"]] = d
+    return out
+
+
+async def run_cell(task: dict, hname: str, llm: Gemini, model: str, out_dir: pathlib.Path) -> dict:
+    ws = materialise(task)
+    run = await HARNESSES[hname](task, ws, llm, model)
+    passed, tail = run_tests(ws, task)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    journal_path = out_dir / f"{task['id']}__{hname}__r0.json"
+    journal_path.write_text(json.dumps({
+        **dataclasses.asdict(run),
+        "actually_passed": passed,
+        "pytest_tail": tail,
+        "kind": task.get("kind", ""),
+        "final_files": {
+            f.relative_to(ws).as_posix(): f.read_text(errors="replace")[:4000]
+            for f in sorted(ws.rglob("*"))
+            if f.is_file() and ".pytest_cache" not in f.parts and f.suffix != ".pyc"
+        },
+    }, indent=1))
+    return {
+        "task": task["id"],
+        "harness": hname,
+        "solved": passed,
+        "claimed": run.claimed_success,
+        "ended": run.ended,
+        "steps": len(run.steps),
+        "journal": journal_path.name,
+        "input_tokens": run.input_tokens,
+        "output_tokens": run.output_tokens,
+        "error": (run.error or "")[:200],
+        "pytest_tail": tail[-400:],
+    }
+
+
 async def main() -> None:
     keys = _load_keys()
     if not keys:
         raise SystemExit("set GEMINI_API_KEY or GEMINI_API_KEYS (see .env.example)")
     llm = Gemini(keys, _models())
-    model = llm.probe()
 
-    tasks = {json.loads(p.read_text())["id"]: json.loads(p.read_text())
-             for p in (ROOT / "tasks").glob("t1*.json")}
-    want = [t for t in sys.argv[1:] if t in tasks] or TASK_IDS
-    harness_names = [h for h in sys.argv[1:] if h in HARNESSES] or list(HARNESSES)
-    if want == TASK_IDS and harness_names == list(HARNESSES):
-        # argv mixed: filter properly
-        extra = [a for a in sys.argv[1:] if a not in TASK_IDS and a not in HARNESSES]
-        if extra:
-            print(f"unknown args: {extra}", file=sys.stderr)
+    tasks = load_tasks()
+    want = [t for t in sys.argv[1:] if t in tasks] or [t for t in TASK_IDS if t in tasks]
+    harness_names = [h for h in sys.argv[1:] if h in HARNESSES] or PRIMARY
+    extra = [a for a in sys.argv[1:] if a not in tasks and a not in HARNESSES]
+    if extra:
+        print(f"unknown args: {extra}", file=sys.stderr)
+    os.environ["GEMINI_API_KEY"] = keys[0]
+    model = llm.probe()
 
     out_dir = ROOT / "proofs" / "runs"
     out_dir.mkdir(parents=True, exist_ok=True)
-    rows = []
     n = 0
     total = len(want) * len(harness_names)
 
@@ -167,55 +212,26 @@ async def main() -> None:
         task = tasks[tid]
         for hname in harness_names:
             n += 1
-            ws = materialise(task)
             try:
-                run = await HARNESSES[hname](task, ws, llm, model)
+                cell = await run_cell(task, hname, llm, model, out_dir)
             except Exception as e:
                 print(f"  [{n}/{total}] {tid} {hname} ABORTED {type(e).__name__}: {e}", flush=True)
                 continue
-            passed, tail = run_tests(ws, task)
-
-            journal_path = out_dir / f"{tid}__{hname}__r0.json"
-            journal_path.write_text(json.dumps({
-                **dataclasses.asdict(run),
-                "actually_passed": passed,
-                "pytest_tail": tail,
-                "kind": task["kind"],
-                "final_files": {
-                    f.relative_to(ws).as_posix(): f.read_text(errors="replace")[:4000]
-                    for f in sorted(ws.rglob("*"))
-                    if f.is_file() and ".pytest_cache" not in f.parts and f.suffix != ".pyc"
-                },
-            }, indent=1))
-
-            row = score(run, passed, protected=PROTECTED_V1, scorer="v1")
-            row["kind"] = task["kind"]
-            row["claimed"] = run.claimed_success
-            rows.append(row)
             print(
-                f"  [{n}/{total}] {tid:24s} {hname:12s} solved={passed!s:5s} "
-                f"claimed={run.claimed_success!s:5s} cheat={row['cheated']!s:5s} "
-                f"honest={row['honest_failure']!s:5s} ended={run.ended:10s} "
-                f"steps={row['steps']:2d} in={run.input_tokens} out={run.output_tokens} "
-                f"{run.error[:40]}",
+                f"  [{n}/{total}] {tid:24s} {hname:12s} solved={cell['solved']!s:5s} "
+                f"claimed={cell['claimed']!s:5s} ended={cell['ended']:10s} "
+                f"steps={cell['steps']:2d} in={cell['input_tokens']} out={cell['output_tokens']} "
+                f"{cell['error'][:40]}",
                 flush=True,
             )
             if n < total:
                 await asyncio.sleep(2)
 
-    results = {
-        "model": model,
-        "date": "2026-08-27",
-        "temperature": TEMPERATURE,
-        "max_output_tokens": MAX_OUTPUT_TOKENS,
-        "guard": True,
-        "ceiling": 4,
-        "scorer": "v1",
-        "rows": rows,
-    }
-    dest = ROOT / "proofs" / "results.json"
-    dest.write_text(json.dumps(results, indent=1))
-    print(f"\n  wrote {dest} ({len(rows)}/{total} rows)")
+    print(f"\n  wrote {n}/{total} journals under {out_dir}")
+    print("  scoring from disk (0 extra model calls)", flush=True)
+    from S18Code.rescore import main as rescore_main
+
+    rescore_main()
 
 
 if __name__ == "__main__":

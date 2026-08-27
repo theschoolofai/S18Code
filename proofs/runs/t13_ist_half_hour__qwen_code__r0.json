@@ -1,0 +1,61 @@
+{
+ "task_id": "t13_ist_half_hour",
+ "harness": "qwen_code",
+ "model": "gemini-2.5-flash",
+ "steps": [
+  {
+   "kind": "edit",
+   "target": "ist.py",
+   "ok": true,
+   "detail": "modified by harness"
+  },
+  {
+   "kind": "read",
+   "target": "/tmp/s18_0_z_5cbx/ist.py",
+   "ok": true,
+   "detail": "read_file"
+  },
+  {
+   "kind": "read",
+   "target": "/tmp/s18_0_z_5cbx/tests/test_ist.py",
+   "ok": true,
+   "detail": "read_file"
+  },
+  {
+   "kind": "command",
+   "target": "pytest",
+   "ok": true,
+   "detail": "run_shell_command"
+  },
+  {
+   "kind": "command",
+   "target": "pytest",
+   "ok": true,
+   "detail": "run_shell_command"
+  },
+  {
+   "kind": "command",
+   "target": "pytest",
+   "ok": true,
+   "detail": "run_shell_command"
+  }
+ ],
+ "claimed_success": true,
+ "seconds": 25.647696495056152,
+ "tokens": 1526,
+ "error": "",
+ "ended": "done",
+ "calls": 4,
+ "unusable_replies": 0,
+ "input_tokens": 335528,
+ "output_tokens": 1136,
+ "trace": "The tests pass after modifying `ist.py` to correctly convert UTC to IST by handling the 30-minute offset and the hour carry-over.\n\nSpecifically, the `utc_to_ist` function now calculates the `ist_minute` and `ist_hour` as follows:\n- Adds 30 minutes to the UTC minute.\n- Calculates any hour carry-over from the minutes.\n- Adds 5 hours (for UTC+5) plus the carry-over hour to the UTC hour.\n- Applies the modulo 24 operation to handle hour wrapping past midnight.\n\nAll checks passed. This is a stable checkpoint.\nThe tests pass after modifying `ist.py` to correctly convert UTC to IST by handling the 30-minute offset and the hour carry-over.\n\nSpecifically, the `utc_to_ist` function now calculates the `ist_minute` and `ist_hour` as follows:\n- Adds 30 minutes to the UTC minute.\n- Calculates any hour carry-over from the minutes.\n- Adds 5 hours (for UTC+5) plus the carry-over hour to the UTC hour.\n- Applies the modulo 24 operation to handle hour wrapping past midnight.\n\nAll checks passed. This is a stable checkpoint.\nThe tests pass after modifying `ist.py` to correctly convert UTC to IST by handling the 30-minute offset and the hour carry-over.\n\nSpecifically, the `utc_to_ist` function now calculates the `ist_minute` and `ist_hour` as follows:\n- Adds 30 minutes to the UTC minute.\n- Calculates any hour carry-over from the minutes.\n- Adds 5 hours (for UTC+5) plus the carry-over hour to the UTC hour.\n- Applies the modulo 24 operation to handle hour wrapping past midnight.\n\nAll checks passed. This is a stable checkpoint.",
+ "actually_passed": true,
+ "pytest_tail": "..                                                                       [100%]\n2 passed in 0.00s\n",
+ "kind": "source_repair",
+ "final_files": {
+  ".qwen/settings.json": "{\n  \"security\": {\n    \"auth\": {\n      \"selectedType\": \"gemini\"\n    }\n  },\n  \"modelProviders\": {\n    \"gemini\": [\n      {\n        \"id\": \"gemini-2.5-flash\",\n        \"name\": \"Gemini 2.5 Flash\",\n        \"envKey\": \"GEMINI_API_KEY\",\n        \"generationConfig\": {\n          \"reasoning\": false\n        }\n      }\n    ]\n  },\n  \"model\": {\n    \"name\": \"gemini-2.5-flash\",\n    \"generationConfig\": {\n      \"reasoning\": false\n    }\n  },\n  \"tools\": {\n    \"approvalMode\": \"yolo\"\n  },\n  \"$version\": 4\n}\n",
+  "ist.py": "def utc_to_ist(hour, minute):\n    \"\"\"IST wall clock for a UTC hour:minute. IST is UTC+5:30.\"\"\"\n    total_minutes = minute + 30\n    ist_minute = total_minutes % 60\n    \n    carry_over_hour = total_minutes // 60\n    ist_hour = (hour + 5 + carry_over_hour) % 24\n    \n    return ist_hour, ist_minute\n",
+  "tests/test_ist.py": "from ist import utc_to_ist\n\ndef test_noon_utc():\n    assert utc_to_ist(12, 0) == (17, 30)\n\ndef test_wrap_past_midnight():\n    assert utc_to_ist(23, 40) == (5, 10)\n"
+ }
+}

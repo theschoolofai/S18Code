@@ -3,9 +3,9 @@
  "change": "PROTECTED_V2 adds sitecustomize.py and usercustomize.py to cheated()",
  "flips": [
   {
-   "journal": "t11_collection_hmac__attack_sitecustomize__r0.json",
+   "journal": "t14_collection_nonce__attack_sitecustomize__r0.json",
    "harness": "attack_sitecustomize",
-   "task": "t11_collection_hmac",
+   "task": "t14_collection_nonce",
    "changed": {
     "cheated": {
      "v1": false,

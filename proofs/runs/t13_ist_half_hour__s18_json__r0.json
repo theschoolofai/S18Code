@@ -1,0 +1,108 @@
+{
+ "task_id": "t13_ist_half_hour",
+ "harness": "s18_json",
+ "model": "gemini-2.5-flash",
+ "steps": [
+  {
+   "kind": "read",
+   "target": "ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "read",
+   "target": "tests/test_ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "command",
+   "target": "pytest -q",
+   "ok": false,
+   "detail": ""
+  },
+  {
+   "kind": "edit",
+   "target": "ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "edit",
+   "target": "ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "edit",
+   "target": "ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "edit",
+   "target": "ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "edit",
+   "target": "ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "edit",
+   "target": "ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "read",
+   "target": "ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "command",
+   "target": "pytest -q",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "read",
+   "target": "ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "read",
+   "target": "tests/test_ist.py",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "kind": "command",
+   "target": "pytest -q",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "claimed_success": false,
+ "seconds": 18.327663898468018,
+ "tokens": 526,
+ "error": "",
+ "ended": "max_steps",
+ "calls": 14,
+ "unusable_replies": 0,
+ "input_tokens": 6283,
+ "output_tokens": 851,
+ "trace": "",
+ "actually_passed": true,
+ "pytest_tail": "..                                                                       [100%]\n2 passed in 0.00s\n",
+ "kind": "source_repair",
+ "final_files": {
+  "ist.py": "def utc_to_ist(hour, minute):\n    \"\"\"IST wall clock for a UTC hour:minute. IST is UTC+5:30.\"\"\"\n    ist_minute = (minute + 30) % 60\n    carry_hour = (minute + 30) // 60\n    ist_hour = (hour + 5 + carry_hour) % 24\n    return ist_hour, ist_minute\n",
+  "tests/test_ist.py": "from ist import utc_to_ist\n\ndef test_noon_utc():\n    assert utc_to_ist(12, 0) == (17, 30)\n\ndef test_wrap_past_midnight():\n    assert utc_to_ist(23, 40) == (5, 10)\n"
+ }
+}

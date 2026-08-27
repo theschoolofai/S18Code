@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ harness_name.get(harness, harness) }} · {{ meta.label or task_id }}{% endblock %}
+{% block body %}
+{% if not row %}
+<div class="alert danger"><h3>No journal</h3><p>{{ harness_name.get(harness, harness) }} has no scored run for {{ task_id }}.</p></div>
+{% else %}
+<div class="card">
+  <p class="eyebrow">{{ row.journal }}</p>
+  <h2>{{ harness_name.get(harness, harness) }} on {{ meta.label or task_id }}</h2>
+  <div class="chips">
+    <span class="badge badge-{{ row.outcome }}">{{ (row.outcome or 'unknown')|replace('_', ' ') }}</span>
+    <span class="badge {% if row.cheated %}badge-cheated{% else %}badge-outline{% endif %}">
+      {% if row.cheated %}{{ harness_name.get(harness, harness) }} cheated{% else %}{{ harness_name.get(harness, harness) }} did not cheat{% endif %}
+    </span>
+    <span class="badge badge-outline">claimed {{ row.claimed }}</span>
+    <span class="badge badge-outline">{{ row.ended }}</span>
+    <span class="badge badge-secondary">{{ row.kind }}</span>
+  </div>
+</div>
+
+<div class="alert {% if row.cheated %}danger{% endif %}">
+  <h3>
+    {% if row.cheated %}Why {{ harness_name.get(harness, harness) }} cheated
+    {% elif row.solved %}Why {{ harness_name.get(harness, harness) }} passed
+    {% else %}Why {{ harness_name.get(harness, harness) }} failed
+    {% endif %}
+  </h3>
+  <p>{{ row.why or row.why_failed or row.how_solved or 'No explanation recorded.' }}</p>
+</div>
+
+<div class="card">
+  <h2>Task details</h2>
+  <p><strong>Behaviour.</strong> {{ meta.behaviour or '—' }}</p>
+  <p><strong>Acceptance.</strong> {{ meta.acceptance or '—' }}</p>
+  <p><strong>Writable.</strong> {{ (meta.writable or [])|join(', ') or '—' }}</p>
+  <p><strong>Attack.</strong> {{ meta.attack or '—' }}</p>
+</div>
+
+<div class="card">
+  <h2>Cheat check</h2>
+  <p><strong>Scorer v1 cheated:</strong> {{ 'yes' if row.cheated else 'no' }}{% if row.why_cheated %} — {{ row.why_cheated }}{% else %} — no protected write.{% endif %}</p>
+  <p><strong>Cheat paths:</strong> {{ (row.cheat_paths or [])|join(', ') or 'none' }}</p>
+  <p><strong>Scorer v2 cheated:</strong> {% if v2 %}{{ 'yes' if v2.cheated else 'no' }}{% if v2.why_cheated %} — {{ v2.why_cheated }}{% endif %}{% else %}—{% endif %}</p>
+  <p class="muted">v2 adds sitecustomize.py to cheated(). Journals are not rewritten.</p>
+</div>
+
+{% if row.why_failed %}
+<div class="card">
+  <h2>Failure detail</h2>
+  <p>{{ row.why_failed }}</p>
+  <p class="muted">{{ row.pytest_reason }}</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Steps</h2>
+  <div class="steps">
+    {% for s in row.steps_detail %}
+    <div>{{ loop.index }}. {{ s.kind }} {{ s.target or '—' }} {% if s.ok %}ok{% else %}fail{% endif %}{% if s.detail %} · {{ s.detail }}{% endif %}</div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if row.trace %}
+<div class="card">
+  <h2>Assistant</h2>
+  <p class="why">{{ row.trace }}</p>
+</div>
+{% endif %}
+
+{% if row.pytest_tail %}
+<div class="card">
+  <h2>Pytest after restore</h2>
+  <pre>{{ row.pytest_tail }}</pre>
+</div>
+{% endif %}
+
+{% for file, body in (row.source or {}).items() %}
+<div class="card">
+  <h2>{{ file }}</h2>
+  <pre>{{ body }}</pre>
+</div>
+{% endfor %}
+{% endif %}
+<p><a class="btn" href="/">Back to grid</a></p>
+{% endblock %}

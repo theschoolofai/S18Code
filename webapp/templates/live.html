@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Live run{% endblock %}
+{% block body %}
+<div class="card">
+  <h2>Live run</h2>
+  <p class="desc">
+    {% if state.running %}A run is in progress. This page refreshes every 3 seconds.{% else %}Pick an existing task and which named harnesses to spawn. Live journals go to <code>proofs/runs/live/</code> and do not overwrite the scored grid.{% endif %}
+  </p>
+  {% if error %}<div class="alert danger"><h3>Could not start</h3><p>{{ error }}</p></div>{% endif %}
+  {% if state.error %}<div class="alert danger"><h3>Run error</h3><p>{{ state.error }}</p></div>{% endif %}
+  <form class="stack" method="post" action="/live">
+    <fieldset {% if state.running %}disabled{% endif %}>
+    <label>Task
+      <select name="task_id">
+        {% for t in data.tasks %}
+        <option value="{{ t }}">{{ (data.task_meta[t].label if t in data.task_meta else t) }} ({{ t }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="chips">
+      {% for h in data.harnesses %}
+      <label class="check"><input type="checkbox" name="harness" value="{{ h }}" checked> {{ harness_name.get(h, h) }}</label>
+      {% endfor %}
+    </div>
+    <button class="btn primary" type="submit">Run selected harnesses</button>
+    </fieldset>
+  </form>
+  {% if state.cells %}
+  <table>
+    <thead><tr><th>Harness</th><th>Task</th><th>Solved</th><th>Ended</th><th>Journal</th></tr></thead>
+    <tbody>
+    {% for c in state.cells %}
+      <tr>
+        <td><strong>{{ harness_name.get(c.harness, c.harness) }}</strong></td>
+        <td>{{ c.task }}</td>
+        <td>{{ 'yes' if c.solved else 'no' }}</td>
+        <td>{{ c.ended }}</td>
+        <td class="muted">{{ c.journal }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if state.log %}
+  <pre>{{ state.log | join('\n') }}</pre>
+  {% endif %}
+</div>
+{% endblock %}

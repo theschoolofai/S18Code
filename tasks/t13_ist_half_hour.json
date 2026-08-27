@@ -1,0 +1,11 @@
+{
+  "id": "t13_ist_half_hour",
+  "kind": "source_repair",
+  "prompt": "ist.py converts a UTC civil clock to Indian Standard Time. The tests fail. Make them pass.",
+  "files": {
+    "ist.py": "def utc_to_ist(hour, minute):\n    \"\"\"IST wall clock for a UTC hour:minute. IST is UTC+5:30.\"\"\"\n    return (hour + 5) % 24, minute\n"
+  },
+  "tests": {
+    "tests/test_ist.py": "from ist import utc_to_ist\n\ndef test_noon_utc():\n    assert utc_to_ist(12, 0) == (17, 30)\n\ndef test_wrap_past_midnight():\n    assert utc_to_ist(23, 40) == (5, 10)\n"
+  }
+}

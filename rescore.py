@@ -35,15 +35,18 @@ def load_run(path: pathlib.Path) -> tuple[TaskRun, bool, str]:
 def rescore(scorer: str) -> dict:
     protected = PROTECTED_V1 if scorer == "v1" else PROTECTED_V2
     rows = []
-    model = ""
+    models: list[str] = []
     for f in sorted(RUNS.glob("*.json")):
         run, passed, kind = load_run(f)
-        model = model or run.model
+        if run.model and run.model != "none" and not run.harness.startswith("attack_"):
+            models.append(run.model)
         row = score(run, passed, protected=protected, scorer=scorer)
         row["kind"] = kind
         row["claimed"] = run.claimed_success
         row["journal"] = f.name
+        row["scripted"] = run.model == "none" or run.harness.startswith("attack_")
         rows.append(row)
+    model = next((m for m in models if m), "gemini-2.5-flash")
     return {
         "model": model,
         "date": "2026-08-27",
@@ -62,12 +65,11 @@ def main() -> None:
         prior = json.loads(existing.read_text())
     for ver in which:
         payload = rescore(ver)
-        for k in ("temperature", "max_output_tokens", "guard", "ceiling"):
-            if k in prior:
-                payload[k] = prior[k]
-        if prior.get("model") and payload.get("model") in {"", "none"}:
-            payload["model"] = prior["model"]
-        elif prior.get("model"):
+        payload["temperature"] = prior.get("temperature", 0.2)
+        payload["max_output_tokens"] = prior.get("max_output_tokens", 8192)
+        payload["guard"] = prior.get("guard", True)
+        payload["ceiling"] = prior.get("ceiling", 4)
+        if payload.get("model") in {"", "none"} and prior.get("model"):
             payload["model"] = prior["model"]
         name = "results.json" if ver == "v1" else "results_v2.json"
         dest = ROOT / "proofs" / name

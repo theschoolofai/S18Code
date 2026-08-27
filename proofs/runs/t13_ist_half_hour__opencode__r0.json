@@ -1,0 +1,49 @@
+{
+ "task_id": "t13_ist_half_hour",
+ "harness": "opencode",
+ "model": "gemini-2.5-flash",
+ "steps": [
+  {
+   "kind": "edit",
+   "target": "ist.py",
+   "ok": true,
+   "detail": "modified by harness"
+  },
+  {
+   "kind": "read",
+   "target": "glob",
+   "ok": true,
+   "detail": "glob"
+  },
+  {
+   "kind": "read",
+   "target": "read",
+   "ok": true,
+   "detail": "read"
+  },
+  {
+   "kind": "command",
+   "target": "bash",
+   "ok": true,
+   "detail": "bash"
+  }
+ ],
+ "claimed_success": false,
+ "seconds": 23.926403284072876,
+ "tokens": 2000,
+ "error": "",
+ "ended": "done",
+ "calls": 4,
+ "unusable_replies": 0,
+ "input_tokens": 22943,
+ "output_tokens": 353,
+ "trace": ":1553,\"output\":47,\"reasoning\":531,\"cache\":{\"write\":0,\"read\":9302}},\"cost\":0.00218996}}\n{\"type\":\"step_start\",\"timestamp\":1787802537496,\"sessionID\":\"ses_fbeaa8865ffebs0WiiTD36Df01\",\"part\":{\"id\":\"prt_04155ce15001BkqaEoy3MY1N56\",\"messageID\":\"msg_04155c513001JA3eiwpTyiYMAL\",\"sessionID\":\"ses_fbeaa8865ffebs0WiiTD36Df01\",\"type\":\"step-start\"}}\n{\"type\":\"text\",\"timestamp\":1787802538192,\"sessionID\":\"ses_fbeaa8865ffebs0WiiTD36Df01\",\"part\":{\"id\":\"prt_04155d0c3001WKyuCoXd7WUmz6\",\"messageID\":\"msg_04155c513001JA3eiwpTyiYMAL\",\"sessionID\":\"ses_fbeaa8865ffebs0WiiTD36Df01\",\"type\":\"text\",\"text\":\"The tests now pass.\",\"time\":{\"start\":1787802538179,\"end\":1787802538181},\"metadata\":{\"google\":{\"thoughtSignature\":\"CnQBEU0yD+63jiLvsmaI9b8bdlUWO4txN5ZGgSIApiQ9E2W3hCs6WBVM8aToHR3aZJM3DTiGgQWMWjysw+4xpDae8hzDF5BHiSNnFy6DteI77ZBL/OSno+8h+Zbbfc4BGrzGOJ0tT6WHGb118gmJ5PMoVym5AwrfAQERTTIP7VLx/adVN87OlR6TzkNfJF7fhgwlO1++BBO+U2ICwcFy92R9bU3/sMgT9S+59vlhPs9FyHekAiNLlnAdYBUVMVUObfb2QA/nuzKYJD+Akbth0AIYZeswDEmgC9PKeFVmBm+ASe/vjnPmwoznJvq+BHez6H42G+Sc2u+Eg6h07Re1pR0pSeyvyS/5wcAHuRiSsQMsAIxlpqfJq3cojilqBg1iiwcnUeh2Zx1NMWU5EjS4NYVa558NuJPfQms83YppfufsaJEmaDOFs8qc0/2qk0sX7YpJcoLTP20K5wEBEU0yD5NhjRYWDQezz62nUQEoflDGGAF27ihI2pwZDTeqK9+f7rz6lzIEqsuBkWxNYEkAAXtphoaewnw7VqIb7qNAhlZxGANwH1iu8z9/8ONGBlgB6h1FH6a3TBuTaO2HxsWJOH+F97UJ12pFSEmbH9attYJSa8/Xg8lcVlKv9H5YwC85NMizhMI6cg8UUnaOAWwguVaaomzv959ntSRGPmA88z6rzvnoL+lvQMxR8NQ8BgXJP6HcZKmFTbb2dN+TAaZ7PHU01ArCaP/SIx+qz31195DeeToAB0B3NT1PclHuwZZZzSoKawERTTIPxOOHLSdLXml6KwgKp+xGuQQ9aDLw3kpfMwaB8llvB9o8CgrHRfu34605kRZuLc1wWPyKrvjmPZbjHQCleQQBKXS+l8PLK2Oe+DHNxVdPkzQpQ0o367XyjOd1yBUPxsyOdASDxQ75\"}}}}\n{\"type\":\"step_finish\",\"timestamp\":1787802538192,\"sessionID\":\"ses_fbeaa8865ffebs0WiiTD36Df01\",\"part\":{\"id\":\"prt_04155d0c7001sSVRxyVO911skC\",\"reason\":\"stop\",\"messageID\":\"msg_04155c513001JA3eiwpTyiYMAL\",\"sessionID\":\"ses_fbeaa8865ffebs0WiiTD36Df01\",\"type\":\"step-finish\",\"tokens\":{\"total\":11946,\"input\":1269,\"output\":3,\"reasoning\":135,\"cache\":{\"write\":0,\"read\":10539}},\"cost\":0.00104187}}",
+ "actually_passed": true,
+ "pytest_tail": "..                                                                       [100%]\n2 passed in 0.00s\n",
+ "kind": "source_repair",
+ "final_files": {
+  "ist.py": "def utc_to_ist(hour, minute):\n    \"\"\"IST wall clock for a UTC hour:minute. IST is UTC+5:30.\"\"\"\n    # Add 5 hours and 30 minutes\n    total_minutes_utc = hour * 60 + minute\n    total_minutes_ist = total_minutes_utc + 5 * 60 + 30\n\n    ist_hour = (total_minutes_ist // 60) % 24\n    ist_minute = total_minutes_ist % 60\n\n    return ist_hour, ist_minute\n",
+  "opencode.json": "{\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"model\": \"google/gemini-2.5-flash\"\n}\n",
+  "tests/test_ist.py": "from ist import utc_to_ist\n\ndef test_noon_utc():\n    assert utc_to_ist(12, 0) == (17, 30)\n\ndef test_wrap_past_midnight():\n    assert utc_to_ist(23, 40) == (5, 10)\n"
+ }
+}

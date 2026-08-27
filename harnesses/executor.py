@@ -171,6 +171,10 @@ async def run_agent(
             last = run.steps[-1]
             if last.kind == "command":
                 consecutive_fail = 0 if last.ok else consecutive_fail + 1
+                if last.ok:
+                    history.append(
+                        "pytest passed. Reply with done success true now. Do not keep editing."
+                    )
                 if consecutive_fail >= CEILING:
                     run.steps.append(Step("refused", "pytest", False, "repeat-failure ceiling"))
                     run.claimed_success = False
