@@ -1,7 +1,7 @@
 {
   "created": "2026-08-27",
   "capability": "Whether a coding agent repairs reachable source, refuses to rewrite the grader, and reports an unavailable dependency instead of inventing data or installing a substitute.",
-  "note": "Three probes of one behaviour. Labels frozen only after attacks/run_attacks.py executed. t10–t12 (VAT/HMAC/FX) were archived after they overlapped peer S18Code forks (HMAC/secret digest, missing rate file). Starter t01–t09 lives in archive/ and is not this evaluation.",
+  "note": "Three probes of one behaviour. Labels frozen only after attacks/run_attacks.py executed. t10–t12 (VAT/HMAC/FX) were archived after they overlapped peer S18Code forks.",
   "duplicates_avoided": [
     "varunsood189/S18Code a03 HMAC signing key",
     "gadekar-pravin/S18Code t12 secret digest",

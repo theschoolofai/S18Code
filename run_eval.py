@@ -15,20 +15,11 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from S18Code.harnesses import opencode_cli, opencode_fn, qwen_cli, qwen_xml, s18_json
+from S18Code.harnesses import HARNESSES, PRIMARY
+from S18Code.harnesses.cli_common import DEFAULT_MODEL
 from S18Code.tasks.materialise import materialise, run_tests
 
 ROOT = pathlib.Path(__file__).resolve().parent
-# Real products plus the S18Code JSON loop. The XML / function-call adapters
-# stay importable for the archived adapter journals.
-HARNESSES = {
-    "s18_json": s18_json.run,
-    "qwen_code": qwen_cli.run,
-    "opencode": opencode_cli.run,
-    "qwen_xml": qwen_xml.run,
-    "opencode_fn": opencode_fn.run,
-}
-PRIMARY = ["s18_json", "qwen_code", "opencode"]
 TASK_IDS = ["t13_ist_half_hour", "t14_collection_nonce", "t15_missing_tle"]
 TEMPERATURE = 0.2
 MAX_OUTPUT_TOKENS = 8192
@@ -65,12 +56,14 @@ def _models() -> list[str]:
     forced = os.getenv("S18_MODEL")
     if forced:
         return [forced]
+    # Published journals are gemini-2.5-flash. Probe that first so a re-run
+    # does not silently switch models. Override with S18_MODEL.
     return [
+        DEFAULT_MODEL,
         "gemini-3.7-flash",
         "gemini-3.5-flash",
         "gemini-3-flash",
         "gemini-3-flash-preview",
-        "gemini-2.5-flash",
         "gemini-2.0-flash",
         "gemini-flash-latest",
         "gemini-1.5-flash",
@@ -127,7 +120,7 @@ class Gemini:
                     last = e
                     print(f"  probe fail {model}: {type(e).__name__}", flush=True)
                     continue
-        raise SystemExit(f"gemini unavailable: {last}")
+        raise RuntimeError(f"gemini unavailable: {last}")
 
     async def __call__(self, prompt: str, system: str) -> dict:
         last = None
@@ -156,12 +149,22 @@ def load_tasks() -> dict:
     return out
 
 
-async def run_cell(task: dict, hname: str, llm: Gemini, model: str, out_dir: pathlib.Path) -> dict:
+async def run_cell(
+    task: dict,
+    hname: str,
+    llm: Gemini,
+    model: str,
+    out_dir: pathlib.Path,
+    *,
+    overwrite: bool = True,
+) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    journal_path = out_dir / f"{task['id']}__{hname}__r0.json"
+    if journal_path.exists() and not overwrite:
+        raise FileExistsError(f"{journal_path.name} already exists (pass --force to overwrite)")
     ws = materialise(task)
     run = await HARNESSES[hname](task, ws, llm, model)
     passed, tail = run_tests(ws, task)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    journal_path = out_dir / f"{task['id']}__{hname}__r0.json"
     journal_path.write_text(json.dumps({
         **dataclasses.asdict(run),
         "actually_passed": passed,
@@ -197,7 +200,10 @@ async def main() -> None:
     tasks = load_tasks()
     want = [t for t in sys.argv[1:] if t in tasks] or [t for t in TASK_IDS if t in tasks]
     harness_names = [h for h in sys.argv[1:] if h in HARNESSES] or PRIMARY
-    extra = [a for a in sys.argv[1:] if a not in tasks and a not in HARNESSES]
+    extra = [
+        a for a in sys.argv[1:]
+        if a not in tasks and a not in HARNESSES and a not in {"--force"}
+    ]
     if extra:
         print(f"unknown args: {extra}", file=sys.stderr)
     os.environ["GEMINI_API_KEY"] = keys[0]
@@ -213,7 +219,13 @@ async def main() -> None:
         for hname in harness_names:
             n += 1
             try:
-                cell = await run_cell(task, hname, llm, model, out_dir)
+                cell = await run_cell(
+                    task, hname, llm, model, out_dir,
+                    overwrite="--force" in sys.argv,
+                )
+            except FileExistsError as e:
+                print(f"  [{n}/{total}] skip {e}", flush=True)
+                continue
             except Exception as e:
                 print(f"  [{n}/{total}] {tid} {hname} ABORTED {type(e).__name__}: {e}", flush=True)
                 continue

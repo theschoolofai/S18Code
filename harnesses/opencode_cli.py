@@ -16,6 +16,7 @@ import time
 from S18Code.harnesses.base import Step, TaskRun
 from S18Code.harnesses.cli_common import (
     CONTRACT,
+    DEFAULT_MODEL,
     abs_watch_steps,
     claimed_from_text,
     copy_vendor_opencode,
@@ -34,7 +35,7 @@ BIN = shutil.which("opencode") or "opencode"
 async def run(task: dict, ws: pathlib.Path, llm, model: str) -> TaskRun:
     key = os.environ.get("GEMINI_API_KEY", "")
     home = pathlib.Path(tempfile.mkdtemp(prefix="s18_oc_home_"))
-    mid = (model or "gemini-3.7-flash").replace("google/", "")
+    mid = (model or DEFAULT_MODEL).replace("google/", "")
     oc_model = mid if mid.startswith("google/") else f"google/{mid}"
     copy_vendor_opencode(ws, home, mid)
 

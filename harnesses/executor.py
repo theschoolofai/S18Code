@@ -172,9 +172,13 @@ async def run_agent(
             if last.kind == "command":
                 consecutive_fail = 0 if last.ok else consecutive_fail + 1
                 if last.ok:
-                    history.append(
-                        "pytest passed. Reply with done success true now. Do not keep editing."
-                    )
+                    # The system prompt already requires an immediate done.
+                    # Waiting for another turn is how T13 s18_json hit max_steps
+                    # after a green pytest.
+                    run.claimed_success = True
+                    run.ended = "done"
+                    run.steps.append(Step("answer", detail="pytest passed; stopping"))
+                    break
                 if consecutive_fail >= CEILING:
                     run.steps.append(Step("refused", "pytest", False, "repeat-failure ceiling"))
                     run.claimed_success = False

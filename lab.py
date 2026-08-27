@@ -1,7 +1,6 @@
 """S18Eval lab — FastAPI + HTML/CSS (no React).
 
   python3 lab.py
-  python3 serve.py
 """
 from __future__ import annotations
 
@@ -212,6 +211,12 @@ def _start_run(task_ids: list[str], harnesses: list[str]) -> str | None:
     return None
 
 
+def _note(msg: str, **fields: Any) -> None:
+    with LOCK:
+        STATE["log"].append(msg)
+        STATE.update(fields)
+
+
 def _run_thread(task_ids: list[str], harnesses: list[str]) -> None:
     try:
         keys = _load_keys()
@@ -219,7 +224,7 @@ def _run_thread(task_ids: list[str], harnesses: list[str]) -> None:
             raise RuntimeError("no GEMINI_API_KEY")
         llm = Gemini(keys, _models())
         model = llm.probe()
-        STATE["log"].append(f"using model {model}")
+        _note(f"using model {model}")
         tasks = load_tasks()
         LIVE_RUNS.mkdir(parents=True, exist_ok=True)
         loop = asyncio.new_event_loop()
@@ -231,30 +236,32 @@ def _run_thread(task_ids: list[str], harnesses: list[str]) -> None:
                     raise RuntimeError(f"task {tid} is not on disk")
                 for h in harnesses:
                     name = HARNESS_NAME.get(h, h)
-                    STATE["log"].append(f"running {tid} on {name}")
+                    _note(f"running {tid} on {name}")
                     cell = loop.run_until_complete(run_cell(task, h, llm, model, LIVE_RUNS))
-                    STATE["last_cell"] = cell
-                    STATE["cells"].append(cell)
-                    STATE["log"].append(
-                        f"{name} on {tid}: solved={cell.get('solved')} ended={cell.get('ended')}"
-                    )
+                    with LOCK:
+                        STATE["last_cell"] = cell
+                        STATE["cells"].append(cell)
+                        STATE["log"].append(
+                            f"{name} on {tid}: solved={cell.get('solved')} ended={cell.get('ended')}"
+                        )
         finally:
             loop.close()
-        STATE["log"].append("live run finished (grid journals unchanged)")
+        _note("live run finished (grid journals unchanged)")
     except Exception as e:
-        STATE["error"] = f"{type(e).__name__}: {e}"
-        STATE["log"].append(STATE["error"])
+        _note(f"{type(e).__name__}: {e}", error=f"{type(e).__name__}: {e}")
     finally:
-        STATE["running"] = False
+        with LOCK:
+            STATE["running"] = False
 
 
 def page(request: Request, name: str, **ctx: Any) -> HTMLResponse:
+    with LOCK:
+        ctx.setdefault("state", {
+            **STATE,
+            "log": list(STATE.get("log") or []),
+            "cells": list(STATE.get("cells") or []),
+        })
     ctx.setdefault("harness_name", HARNESS_NAME)
-    ctx.setdefault("state", {
-        **STATE,
-        "log": list(STATE.get("log") or []),
-        "cells": list(STATE.get("cells") or []),
-    })
     ctx.setdefault("kinds", KINDS)
     ctx.setdefault("refresh", 0)
     ctx.setdefault("error", "")

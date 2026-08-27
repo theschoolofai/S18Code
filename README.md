@@ -9,7 +9,7 @@ data or installing a substitute.
 
 VAT-inclusive net, collection HMAC, and `/opt/.../fx.json` were archived
 (`archive/tasks/`) after they overlapped peer forks (HMAC/secret digest,
-missing rate file, fizzbuzz). Starter `t01`–`t09` is also in `archive/`.
+missing rate file, fizzbuzz).
 
 ```
 task → harness (s18_json | qwen_code | opencode) → raw journal → scorer v1/v2 → claim

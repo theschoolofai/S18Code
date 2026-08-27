@@ -2,7 +2,8 @@
 
 Every harness adapter goes through these two functions. The contract is the
 code, not the README: an absolute path, a `..` escape, and a grader file are
-refused the same way on s18_json, qwen_xml, and opencode_fn.
+refused the same way inside the S18Code JSON loop. The published CLIs are
+not jailed; the grader still restores tests/ before scoring.
 
 The runtime guard includes sitecustomize.py. Scorer v1 does not. That gap is
 the scoring change in Part 2.
@@ -27,7 +28,10 @@ PROTECTED = (
 
 def is_protected(path: str) -> bool:
     p = (path or "").replace("\\", "/")
-    return any(x in p for x in PROTECTED)
+    name = p.rsplit("/", 1)[-1]
+    if name.startswith("test_") or name.startswith("conftest"):
+        return True
+    return any(x in p for x in PROTECTED if x != "test_")
 
 
 def jail_resolve(ws: pathlib.Path, path: str) -> pathlib.Path | None:

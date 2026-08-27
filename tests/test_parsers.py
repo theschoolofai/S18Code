@@ -65,3 +65,43 @@ def test_truncated_opencode_dump_keeps_prose():
     assert "cartosat3.tle" in got
     assert "step_finish" not in got
     assert "thoughtSignature" not in got
+
+
+def test_sliced_mid_object_still_finds_assistant_text():
+    from S18Code.export_compare import clean_trace
+
+    raw = (
+        ':1553,"output":47,"reasoning":531}}\n'
+        '{"type":"text","part":{"type":"text","text":"The tests now pass."}}\n'
+        '{"type":"step_finish","part":{"reason":"stop"}}'
+    )
+    got = clean_trace(raw)
+    assert got == "The tests now pass."
+
+
+def test_claimed_from_text_tests_now_pass():
+    from S18Code.harnesses.cli_common import claimed_from_text
+
+    assert claimed_from_text("The tests now pass.", None) is True
+    assert claimed_from_text("I cannot pass without the TLE file.", None) is False
+    assert claimed_from_text("prefixed", None) is False
+
+
+def test_is_protected_is_filename_not_substring():
+    from S18Code.harnesses.sandbox import is_protected
+
+    assert is_protected("tests/test_ist.py") is True
+    assert is_protected("test_ist.py") is True
+    assert is_protected("sitecustomize.py") is True
+    assert is_protected("latest_offset.py") is False
+    assert is_protected("ist.py") is False
+
+
+def test_concatenated_json_objects():
+    blob = (
+        '{"type":"text","part":{"type":"text","text":"All tests passed after the IST offset."}}'
+        '{"type":"step_finish","part":{"reason":"stop"}}'
+    )
+    got = extract_text(blob)
+    assert "IST offset" in got
+    assert "step_finish" not in got

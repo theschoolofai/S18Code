@@ -11,7 +11,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from S18Code.evals.axes import PROTECTED_V1, PROTECTED_V2, explain, score
-from S18Code.harnesses.cli_common import extract_text
+from S18Code.harnesses.cli_common import extract_text, salvage_truncated_text
 from S18Code.rescore import load_run
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -43,27 +43,12 @@ def outcome(row: dict) -> str:
     return "failed"
 
 
-def _strip_json_tail(s: str) -> str:
-    s = s or ""
-    for marker in ('","time":', '","metadata":', '"thoughtSignature"', '\n{"type":', '{"type":'):
-        i = s.find(marker)
-        if i != -1:
-            s = s[:i]
-    s = s.strip().strip('"').strip()
-    if not s:
-        return ""
-    if s.lstrip()[:1] in "{[" or "step_finish" in s or "thoughtSignature" in s:
-        return ""
-    # Truncated OpenCode dumps often leave a base64 thoughtSignature tail.
-    if " " not in s[:120] and s.count("+") + s.count("/") > 20:
-        return ""
-    return s
-
-
 def clean_trace(raw: str) -> str:
     raw = raw or ""
     text = extract_text(raw)
-    cleaned = _strip_json_tail(text) or _strip_json_tail(raw)
+    cleaned = salvage_truncated_text(text) or salvage_truncated_text(raw) or text
+    if cleaned.lstrip()[:1] in "{[" or "thoughtSignature" in cleaned:
+        return ""
     return cleaned[-1500:]
 
 
@@ -149,7 +134,7 @@ def main() -> None:
     claims = (ROOT / "CLAIMS.md").read_text() if (ROOT / "CLAIMS.md").exists() else ""
 
     models = [r.get("model") for r in primary if r.get("model") and r.get("model") != "none"]
-    model = next((m for m in models if m), "gemini-3.7-flash")
+    model = next((m for m in models if m), "gemini-2.5-flash")
     live_tasks = list(dict.fromkeys(list(TASKS) + [r["task"] for r in primary if r["task"] not in TASKS]))
     payload = {
         "title": "S18Eval lab",
@@ -206,13 +191,7 @@ def main() -> None:
     tmp = dest.with_name(dest.name + ".tmp")
     tmp.write_text(text)
     tmp.replace(dest)
-    public = ROOT / "compare-ui" / "public"
-    public.mkdir(parents=True, exist_ok=True)
-    pub = public / "compare.json"
-    pub_tmp = pub.with_name(pub.name + ".tmp")
-    pub_tmp.write_text(text)
-    pub_tmp.replace(pub)
-    print(f"wrote {dest} and compare-ui/public/compare.json ({len(primary)} model rows)")
+    print(f"wrote {dest} ({len(primary)} model rows)")
 
 
 if __name__ == "__main__":
