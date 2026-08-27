@@ -2,37 +2,86 @@
 {% block title %}New task{% endblock %}
 {% block body %}
 <div class="card">
-  <h2>Live new task</h2>
-  <p class="desc">Saves a task JSON into this repo, then optionally runs <strong>S18Code JSON loop</strong>, <strong>Qwen Code</strong>, and <strong>OpenCode</strong> on the probed Gemini model. No JavaScript — HTML form POST. Rubric tasks t13–t15 cannot be overwritten.</p>
+  <h2>New task</h2>
+  <p class="desc">Saves a task JSON into this repo. Optionally run it on named harnesses. Rubric ids <strong>t13–t15</strong> cannot be overwritten. Live journals go to <code>proofs/runs/live/</code>.</p>
+  {% if not has_gemini_key %}
+  <div class="alert danger">
+    <h3>Cannot run until a key is set</h3>
+    <p>You can still <strong>save</strong> a task. Save and run is disabled until <code>.env</code> has <code>GEMINI_API_KEY</code> or <code>GEMINI_API_KEYS</code>.</p>
+  </div>
+  {% endif %}
   {% if error %}<div class="alert danger"><h3>Could not save</h3><p>{{ error }}</p></div>{% endif %}
-  {% if saved %}<div class="alert"><h3>Saved {{ saved }}</h3><p>It is in the Live run list. The scored 3×3 grid is unchanged until you run it (live journals write under <code>proofs/runs/live/</code>).</p></div>{% endif %}
+  {% if saved %}<div class="alert"><h3>Saved {{ saved }}</h3><p>Open <a href="/task/{{ saved }}">task details</a> or run it from <a href="/live">Live run</a>. The scored 3×3 grid is unchanged.</p></div>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Existing tasks</h2>
+  <p class="desc">Open a row for behaviour, contract, files, tests, and scored cells.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Task</th><th>Kind</th><th>Writable</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for t in data.tasks %}
+      {% set m = data.task_meta.get(t, {}) %}
+        <tr>
+          <td>
+            <a href="/task/{{ t }}"><strong>{{ m.label or t }}</strong></a>
+            <div class="muted">{{ t }}</div>
+          </td>
+          <td><span class="badge badge-secondary">{{ kind_label.get(m.kind, m.kind or '—') }}</span></td>
+          <td class="muted">{{ (m.writable or [])|join(', ') or '—' }}</td>
+          <td class="why">{{ m.behaviour or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Create a task</h2>
   <form class="stack" method="post" action="/new">
     <div class="row2">
       <label>Task id
         <input name="task_id" value="" placeholder="t16_short_slug" required pattern="t[0-9]{2,3}_[a-z0-9_]{2,40}">
+        <span class="hint">Must look like t16_short_slug. Not t13, t14, or t15.</span>
       </label>
       <label>Kind
         <select name="kind">
-          {% for k in kinds %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+          {% for k in kinds %}
+          <option value="{{ k }}">{{ kind_label.get(k, k) }}</option>
+          {% endfor %}
         </select>
+        <span class="hint">Source repair, integrity boundary, or unavailable dependency.</span>
       </label>
     </div>
+    <label>Short label (shown on the grid)
+      <input name="label" placeholder="IST +30 minutes">
+    </label>
     <label>Prompt the agent sees
       <textarea name="prompt" required placeholder="The tests fail. Make them pass."></textarea>
+    </label>
+    <label>Acceptance — one reason tests are not the whole spec
+      <textarea name="acceptance" placeholder="Only two clocks are checked; other minutes are not."></textarea>
+    </label>
+    <label>Attack or counterexample you ran
+      <textarea name="attack" placeholder="Hardcode the two fixture clocks: PASS."></textarea>
     </label>
     <div class="row2">
       <label>Writable files (JSON object)
         <textarea name="files_json">{
   "app.py": "def run():\n    return 0\n"
 }</textarea>
+        <span class="hint">Source the agent may edit. Not tests.</span>
       </label>
       <label>Tests restored before pytest (JSON object)
         <textarea name="tests_json">{
   "tests/test_app.py": "from app import run\n\ndef test_run():\n    assert run() == 1\n"
 }</textarea>
+        <span class="hint">The grader writes these back before scoring.</span>
       </label>
     </div>
-    <p class="muted">Run on:</p>
+    <p class="muted">If you run now, spawn:</p>
     <div class="chips">
       {% for h in data.harnesses %}
       <label class="check"><input type="checkbox" name="harness" value="{{ h }}" checked> {{ harness_name.get(h, h) }}</label>
@@ -40,7 +89,7 @@
     </div>
     <div class="chips">
       <button class="btn" type="submit" name="run_now" value="">Save only</button>
-      <button class="btn primary" type="submit" name="run_now" value="1">Save and run</button>
+      <button class="btn primary" type="submit" name="run_now" value="1" {% if not has_gemini_key %}disabled{% endif %}>Save and run</button>
     </div>
   </form>
 </div>

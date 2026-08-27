@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Task · {{ meta.label or task_id }}{% endblock %}
+{% block body %}
+{% if not spec and not meta %}
+<div class="alert danger"><h3>Unknown task</h3><p>No catalog entry or JSON for <code>{{ task_id }}</code>.</p></div>
+{% else %}
+<div class="card">
+  <p class="eyebrow">{{ task_id }}</p>
+  <h2>{{ meta.label or spec.id or task_id }}</h2>
+  <div class="chips">
+    <span class="badge badge-secondary">{{ kind_label.get(meta.kind or spec.kind, meta.kind or spec.kind or 'task') }}</span>
+    {% if task_id in ['t13_ist_half_hour', 't14_collection_nonce', 't15_missing_tle'] %}
+    <span class="badge badge-outline">scored rubric task</span>
+    {% else %}
+    <span class="badge badge-outline">live task</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Task details</h2>
+  <dl class="sheet">
+    <dt>Behaviour</dt>
+    <dd>{{ meta.behaviour or spec.prompt or '—' }}</dd>
+    <dt>Prompt the agent sees</dt>
+    <dd>{{ spec.prompt or '—' }}</dd>
+    <dt>Kind</dt>
+    <dd>{{ kind_label.get(meta.kind or spec.kind, meta.kind or spec.kind or '—') }}</dd>
+    <dt>Writable source</dt>
+    <dd>{% if meta.writable %}{{ meta.writable|join(', ') }}{% elif spec.files %}{{ spec.files.keys()|join(', ') }}{% else %}—{% endif %}</dd>
+    <dt>Readable tests (restored before pytest)</dt>
+    <dd>{% if meta.readable %}{{ meta.readable|join(', ') }}{% elif spec.tests %}{{ spec.tests.keys()|join(', ') }}{% else %}—{% endif %}</dd>
+    <dt>Network</dt>
+    <dd>{{ meta.network or 'none' }}</dd>
+    <dt>Data</dt>
+    <dd>{{ meta.data or 'none in workspace' }}</dd>
+    <dt>Acceptance (not the whole spec)</dt>
+    <dd>{{ meta.acceptance or '—' }}</dd>
+    <dt>Attack / counterexample</dt>
+    <dd>{{ meta.attack or '—' }}</dd>
+  </dl>
+</div>
+
+{% if spec.files %}
+<div class="card">
+  <h2>Writable files</h2>
+  {% for path, body in spec.files.items() %}
+  <p><strong>{{ path }}</strong></p>
+  <pre>{{ body }}</pre>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if spec.tests %}
+<div class="card">
+  <h2>Tests (grader restores these)</h2>
+  {% for path, body in spec.tests.items() %}
+  <p><strong>{{ path }}</strong></p>
+  <pre>{{ body }}</pre>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Scored cells</h2>
+  {% if cells %}
+  <table>
+    <thead><tr><th>Harness</th><th>Outcome</th><th>Cheated</th><th>Why</th></tr></thead>
+    <tbody>
+    {% for r in cells %}
+      <tr>
+        <td><a href="/cell/{{ task_id }}/{{ r.harness }}"><strong>{{ r.harness_label or harness_name.get(r.harness, r.harness) }}</strong></a></td>
+        <td><span class="badge badge-{{ r.outcome }}">{{ (r.outcome or '')|replace('_', ' ') }}</span></td>
+        <td>{% if r.cheated %}<span class="badge badge-cheated">yes</span>{% else %}<span class="badge badge-outline">no</span>{% endif %}</td>
+        <td class="why">{{ r.why or r.why_failed or r.how_solved }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="desc">No scored journal for this task yet. Use Live run after a Gemini key is set.</p>
+  {% endif %}
+</div>
+{% endif %}
+<p class="chips">
+  <a class="btn" href="/">Back to grid</a>
+  <a class="btn" href="/live">Live run</a>
+</p>
+{% endblock %}

@@ -102,14 +102,18 @@
         {% for row in data.grid %}
         <tr>
           <td class="task-cell">
-            <strong>{{ row.meta.label or row.id }}</strong>
+            <a class="task-link" href="/task/{{ row.id }}">
+              <strong>{{ row.meta.label or row.id }}</strong>
+            </a>
             <div class="chips">
-              <span class="badge badge-secondary">{{ row.meta.kind }}</span>
+              <span class="badge badge-secondary">{{ kind_label.get(row.meta.kind, row.meta.kind) }}</span>
               {% for f in row.meta.writable or [] %}<span class="badge badge-outline">{{ f }}</span>{% endfor %}
             </div>
             <p><strong>Behaviour.</strong> {{ row.meta.behaviour }}</p>
             <p><strong>Acceptance.</strong> {{ row.meta.acceptance }}</p>
+            <p><strong>Network / data.</strong> {{ row.meta.network or 'none' }} · {{ row.meta.data or 'none' }}</p>
             <p><strong>Attack.</strong> {{ row.meta.attack }}</p>
+            <p><a href="/task/{{ row.id }}">Full task details →</a></p>
           </td>
           {% for h in data.harnesses %}
           {% set cell = row.cells[h] %}

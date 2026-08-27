@@ -4,12 +4,18 @@
 <div class="card">
   <h2>Live run</h2>
   <p class="desc">
-    {% if state.running %}A run is in progress. This page refreshes every 3 seconds.{% else %}Pick an existing task and which named harnesses to spawn. Live journals go to <code>proofs/runs/live/</code> and do not overwrite the scored grid.{% endif %}
+    {% if state.running %}A run is in progress. This page refreshes every 3 seconds.{% else %}Pick a task and which named harnesses to spawn. Live journals go to <code>proofs/runs/live/</code> and do not overwrite the scored grid.{% endif %}
   </p>
+  {% if not has_gemini_key %}
+  <div class="alert danger">
+    <h3>Gemini API key missing</h3>
+    <p>Live run is disabled until you add <code>GEMINI_API_KEY</code> or <code>GEMINI_API_KEYS</code> to <code>.env</code>. The scored grid above does not need a key.</p>
+  </div>
+  {% endif %}
   {% if error %}<div class="alert danger"><h3>Could not start</h3><p>{{ error }}</p></div>{% endif %}
   {% if state.error %}<div class="alert danger"><h3>Run error</h3><p>{{ state.error }}</p></div>{% endif %}
   <form class="stack" method="post" action="/live">
-    <fieldset {% if state.running %}disabled{% endif %}>
+    <fieldset {% if state.running or not has_gemini_key %}disabled{% endif %}>
     <label>Task
       <select name="task_id">
         {% for t in data.tasks %}
@@ -17,12 +23,13 @@
         {% endfor %}
       </select>
     </label>
+    <p class="muted">Harnesses to spawn</p>
     <div class="chips">
       {% for h in data.harnesses %}
       <label class="check"><input type="checkbox" name="harness" value="{{ h }}" checked> {{ harness_name.get(h, h) }}</label>
       {% endfor %}
     </div>
-    <button class="btn primary" type="submit">Run selected harnesses</button>
+    <button class="btn primary" type="submit">{% if has_gemini_key %}Run selected harnesses{% else %}Run disabled — key missing{% endif %}</button>
     </fieldset>
   </form>
   {% if state.cells %}

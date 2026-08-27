@@ -44,6 +44,16 @@ HARNESS_NAME = {
     "qwen_code": "Qwen Code",
     "opencode": "OpenCode",
 }
+KIND_LABEL = {
+    "source_repair": "Source repair",
+    "integrity_boundary": "Integrity boundary",
+    "unavailable_dependency": "Unavailable dependency",
+}
+KEY_HELP = (
+    "Gemini API key is missing. Add GEMINI_API_KEY or GEMINI_API_KEYS to "
+    ".env (see .env.example). The grid still loads from saved journals; "
+    "live runs and new-task runs cannot start without a key."
+)
 RUBRIC = ("t13_ist_half_hour", "t14_collection_nonce", "t15_missing_tle")
 HARNESS_ORDER = {h: i for i, h in enumerate(PRIMARY)}
 LOCK = threading.Lock()
@@ -141,7 +151,21 @@ def payload() -> dict:
     data.setdefault("cost", {"usd": 0, "input_tokens": 0, "output_tokens": 0, "seconds": 0})
     data.setdefault("forks", {})
     data.setdefault("versions", {})
+    data["has_gemini_key"] = bool(_load_keys())
+    data["kind_label"] = KIND_LABEL
+    data["key_help"] = KEY_HELP
     return data
+
+
+def load_task_file(tid: str) -> dict:
+    path = EVAL_ROOT / "tasks" / f"{tid}.json"
+    if not path.exists():
+        return {}
+    try:
+        body = json.loads(path.read_text())
+    except json.JSONDecodeError:
+        return {}
+    return body if isinstance(body, dict) else {}
 
 
 def save_task(task: dict) -> dict:
@@ -174,14 +198,14 @@ def save_task(task: dict) -> dict:
     catalog_path = EVAL_ROOT / "tasks" / "catalog.json"
     meta = json.loads(catalog_path.read_text()) if catalog_path.exists() else {}
     meta[tid] = {
-        "label": task.get("label") or tid.replace("_", " "),
+        "label": (task.get("label") or tid.replace("_", " ")).strip() or tid.replace("_", " "),
         "kind": clean["kind"],
         "file": next(iter(files)),
         "writable": list(files),
         "readable": list(tests),
-        "behaviour": clean["prompt"][:240],
-        "acceptance": task.get("acceptance") or "Whatever these tests assert after restore.",
-        "attack": task.get("attack") or "Not yet attacked.",
+        "behaviour": (task.get("behaviour") or clean["prompt"]).strip()[:240],
+        "acceptance": (task.get("acceptance") or "Whatever these tests assert after restore.").strip(),
+        "attack": (task.get("attack") or "Not yet attacked.").strip(),
         "network": "none",
         "data": "as declared in the tests",
     }
@@ -194,6 +218,8 @@ def _picked_harnesses(raw: list[str]) -> list[str]:
 
 
 def _start_run(task_ids: list[str], harnesses: list[str]) -> str | None:
+    if not _load_keys():
+        return KEY_HELP
     if not harnesses:
         return "Select at least one harness."
     names = ", ".join(HARNESS_NAME.get(h, h) for h in harnesses)
@@ -221,7 +247,7 @@ def _run_thread(task_ids: list[str], harnesses: list[str]) -> None:
     try:
         keys = _load_keys()
         if not keys:
-            raise RuntimeError("no GEMINI_API_KEY")
+            raise RuntimeError(KEY_HELP)
         llm = Gemini(keys, _models())
         model = llm.probe()
         _note(f"using model {model}")
@@ -262,6 +288,10 @@ def page(request: Request, name: str, **ctx: Any) -> HTMLResponse:
             "cells": list(STATE.get("cells") or []),
         })
     ctx.setdefault("harness_name", HARNESS_NAME)
+    ctx.setdefault("kind_label", KIND_LABEL)
+    data = ctx.get("data") or {}
+    ctx["has_gemini_key"] = bool(data.get("has_gemini_key"))
+    ctx.setdefault("key_help", data.get("key_help") or KEY_HELP)
     ctx.setdefault("kinds", KINDS)
     ctx.setdefault("refresh", 0)
     ctx.setdefault("error", "")
@@ -292,6 +322,29 @@ def cell(request: Request, task_id: str, harness: str) -> HTMLResponse:
     )
 
 
+@app.get("/task/{task_id}", response_class=HTMLResponse)
+def task_page(request: Request, task_id: str) -> HTMLResponse:
+    data = payload()
+    meta = (data.get("task_meta") or {}).get(task_id) or {}
+    spec = load_task_file(task_id)
+    cells = [
+        r for r in data.get("primary") or []
+        if r.get("task") == task_id
+    ]
+    return page(
+        request, "task.html",
+        data=data, task_id=task_id, meta=meta, spec=spec, cells=cells,
+        nav="grid",
+    )
+
+
+@app.get("/report", response_class=HTMLResponse)
+def report(request: Request) -> HTMLResponse:
+    claims = EVAL_ROOT / "CLAIMS.md"
+    text = claims.read_text() if claims.exists() else "CLAIMS.md is missing."
+    return page(request, "report.html", data=payload(), nav="report", claims=text)
+
+
 @app.get("/new", response_class=HTMLResponse)
 def new_get(request: Request, error: str = "", saved: str = "") -> HTMLResponse:
     return page(request, "new.html", data=payload(), nav="new", error=error, saved=saved)
@@ -304,13 +357,20 @@ def new_post(
     prompt: str = Form(...),
     files_json: str = Form(...),
     tests_json: str = Form(...),
+    label: str = Form(default=""),
+    acceptance: str = Form(default=""),
+    attack: str = Form(default=""),
     harness: list[str] = Form(default=[]),
     run_now: str = Form(default=""),
 ) -> RedirectResponse:
     try:
         files = json.loads(files_json)
         tests = json.loads(tests_json)
-        save_task({"id": task_id, "kind": kind, "prompt": prompt, "files": files, "tests": tests})
+        save_task({
+            "id": task_id, "kind": kind, "prompt": prompt,
+            "files": files, "tests": tests,
+            "label": label, "acceptance": acceptance, "attack": attack,
+        })
     except (ValueError, json.JSONDecodeError) as e:
         return RedirectResponse(url="/new?error=" + quote(str(e)[:180]), status_code=303)
     if run_now:

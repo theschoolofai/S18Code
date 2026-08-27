@@ -17,12 +17,20 @@
       </div>
       <nav>
         <a href="/" class="{% if nav == 'grid' %}active{% endif %}">Grid</a>
+        <a href="/report" class="{% if nav == 'report' %}active{% endif %}">Report</a>
         <a href="/new" class="{% if nav == 'new' %}active{% endif %}">New task</a>
         <a href="/live" class="{% if nav == 'live' %}active{% endif %}">Live run</a>
         <a href="/attacks" class="{% if nav == 'attacks' %}active{% endif %}">Attacks</a>
         <a href="/products" class="{% if nav == 'products' %}active{% endif %}">Products</a>
       </nav>
     </header>
+    {% if not has_gemini_key %}
+    <div class="alert danger" role="status">
+      <h3>Gemini API key missing</h3>
+      <p>{{ key_help }}</p>
+      <p class="muted" style="margin-top:0.5rem">Copy <code>.env.example</code> to <code>.env</code> and paste a key. Restart <code>python3 lab.py</code> after saving.</p>
+    </div>
+    {% endif %}
     {% block body %}{% endblock %}
   </div>
 </body>

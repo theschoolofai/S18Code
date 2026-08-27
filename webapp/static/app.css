@@ -72,9 +72,17 @@ nav a.active:hover { background: var(--primary); color: var(--primary-foreground
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 th { text-align: left; font-weight: 500; color: var(--muted-foreground); padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
 td { padding: 0.75rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-.task-cell { max-width: 18rem; }
+.task-cell { max-width: 22rem; }
 .task-cell p { margin: 0.2rem 0; font-size: 0.75rem; color: var(--muted-foreground); line-height: 1.4; }
 .task-cell strong { color: var(--foreground); font-weight: 500; }
+.task-link { text-decoration: none; }
+.task-link:hover strong { text-decoration: underline; }
+.hint { font-size: 0.75rem; font-weight: 400; color: var(--muted-foreground); }
+.sheet { display: grid; grid-template-columns: 11rem 1fr; gap: 0.45rem 1rem; margin: 0; }
+.sheet dt { font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground); }
+.sheet dd { margin: 0; font-size: 0.85rem; line-height: 1.45; }
+@media (max-width: 700px) { .sheet { grid-template-columns: 1fr; } }
+pre.report { max-height: none; white-space: pre-wrap; background: var(--muted); }
 
 .cell-link {
   display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start;

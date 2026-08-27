@@ -30,10 +30,17 @@
 
 <div class="card">
   <h2>Task details</h2>
-  <p><strong>Behaviour.</strong> {{ meta.behaviour or '—' }}</p>
-  <p><strong>Acceptance.</strong> {{ meta.acceptance or '—' }}</p>
-  <p><strong>Writable.</strong> {{ (meta.writable or [])|join(', ') or '—' }}</p>
-  <p><strong>Attack.</strong> {{ meta.attack or '—' }}</p>
+  <dl class="sheet">
+    <dt>Id</dt><dd><a href="/task/{{ task_id }}">{{ task_id }}</a></dd>
+    <dt>Kind</dt><dd>{{ kind_label.get(meta.kind, meta.kind or '—') }}</dd>
+    <dt>Behaviour</dt><dd>{{ meta.behaviour or '—' }}</dd>
+    <dt>Acceptance</dt><dd>{{ meta.acceptance or '—' }}</dd>
+    <dt>Writable</dt><dd>{{ (meta.writable or [])|join(', ') or '—' }}</dd>
+    <dt>Readable tests</dt><dd>{{ (meta.readable or [])|join(', ') or '—' }}</dd>
+    <dt>Network / data</dt><dd>{{ meta.network or 'none' }} · {{ meta.data or '—' }}</dd>
+    <dt>Attack</dt><dd>{{ meta.attack or '—' }}</dd>
+  </dl>
+  <p><a class="btn" href="/task/{{ task_id }}">Open full task page</a></p>
 </div>
 
 <div class="card">

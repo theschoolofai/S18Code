@@ -194,7 +194,11 @@ async def run_cell(
 async def main() -> None:
     keys = _load_keys()
     if not keys:
-        raise SystemExit("set GEMINI_API_KEY or GEMINI_API_KEYS (see .env.example)")
+        raise SystemExit(
+            "Gemini API key is missing. Set GEMINI_API_KEY or GEMINI_API_KEYS "
+            "in .env (see .env.example). The scored grid does not need a key; "
+            "live 9-cell runs do."
+        )
     llm = Gemini(keys, _models())
 
     tasks = load_tasks()
